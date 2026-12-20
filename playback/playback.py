@@ -254,7 +254,7 @@ class PlaybackExtension(Actor):
 
         elif t == Gst.MessageType.EOS:
             asyncio.run_coroutine_threadsafe(
-                self.on_playback_stop(), self._loop,)
+                self._on_end_of_stream(), self._loop,)
 
         elif t == Gst.MessageType.ERROR:
             err, debug = message.parse_error()
@@ -488,6 +488,22 @@ class PlaybackExtension(Actor):
             await self.on_play(next_tl_track.track.uri, next_tl_track.tlid)
         else:
             await self.on_playback_stop()
+        return True
+
+    async def _on_end_of_stream(self) -> bool:
+        """
+        Natural end of a track: continue with the next queued track.
+        Only called on GStreamer EOS - a manual stop (playback_stop) must not
+        advance, which is why the auto-next is not part of on_playback_stop.
+        Tracks played without a queue entry (tlid 0) simply stop.
+        """
+        if self._tl_track is not None and self._tl_track.tlid:
+            next_tl_track = await self._core.request("tracklist.next_track")
+            if next_tl_track is not None:
+                logger.info("End of track, continuing with next in queue")
+                await self.on_play(next_tl_track.track.uri, next_tl_track.tlid)
+                return True
+        await self.on_playback_stop()
         return True
 
     async def on_previous(self) -> bool:

@@ -436,7 +436,8 @@ class LocalExtension(SourceActor):
         if not row:
             return None
         _track = Track(**self.build_track(row[0]))
-        _track.bg_color = album_bgcolor(_track.images[0].uri)
+        # Titles without an own cover image have an empty images tuple.
+        _track.bg_color = album_bgcolor(_track.images[0].uri) if _track.images else None
         return _track
 
     async def on_stop_service(self) -> bool:
@@ -477,11 +478,13 @@ class LocalExtension(SourceActor):
     def on_scan_progress(self):
         return self._scan_progress
 
-    def on_scan(self):
+    # Must be async: core runs sync handlers via asyncio.to_thread(),
+    # where asyncio.create_task() fails with "no running event loop".
+    async def on_scan(self):
         asyncio.create_task(self.scan_and_ingest())
         return True
 
-    def on_scan_artists(self):
+    async def on_scan_artists(self):
         asyncio.create_task(self.scan_and_download_artist_info())
         return True
 

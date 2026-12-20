@@ -64,7 +64,9 @@ class TracklistExtension(Actor):
         """Called when the extension is shutting down."""
         logger.info("Stopped")
 
-    async def on_add_track(self, uris: list = [], play: bool = False) -> bool:
+    async def on_add_track(
+        self, uris: list = [], play: bool = False, play_index: int = 0
+    ) -> bool:
         """
         Add tracks to the tracklist by URI.
         Requests playback track objects from extensions, wraps them in TlTrack,
@@ -76,16 +78,28 @@ class TracklistExtension(Actor):
         _tracks: list[TlTrack] = []
 
         first_tl_track = None
-        for uri in uris:
+        play_tl_track = None
+        for index, uri in enumerate(uris):
             ext, file_path = uri.split(":", 1)
-            track: Track = await self._core.request(
-                f"{ext}.lookup_track", path=file_path
-            )
+            # One broken/unreadable title must not abort the whole queue
+            # (e.g. an album would otherwise stop after the first track).
+            try:
+                track: Track = await self._core.request(
+                    f"{ext}.lookup_track", path=file_path
+                )
+            except Exception as e:
+                logger.warning(f"Skipping {uri}: lookup failed: {e}")
+                continue
+            if track is None:
+                logger.warning(f"Skipping {uri}: track not found")
+                continue
             next_track_tlid = generate_tlid()
             tl_track = TlTrack(tlid=next_track_tlid, track=track)
 
             if first_tl_track is None:
                 first_tl_track = tl_track
+            if index == play_index:
+                play_tl_track = tl_track
 
             self._tl_tracks.append(tl_track)
             _tracks.append(tl_track)
@@ -99,9 +113,12 @@ class TracklistExtension(Actor):
         )
         self._store_tl_tracks()
 
-        if play:
+        if play and first_tl_track is not None:
+            # play_index: start with that track (e.g. the clicked title of an
+            # album or list), the others stay queued before/after it.
+            start = play_tl_track or first_tl_track
             await self._core.request(
-                "playback.play", uri=first_tl_track.track.uri, tlid=first_tl_track.tlid
+                "playback.play", uri=start.track.uri, tlid=start.tlid
             )
         return True
 

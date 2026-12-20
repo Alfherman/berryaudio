@@ -1,0 +1,24 @@
+{
+  "name": "Creative CD-ROM",
+  "description": "Ursprüngliche Belegung von berryaudio.",
+  "protocol": "nec",
+  "keys": [
+    { "code": "0x21AC08", "command": "volume_up" },
+    { "code": "0x21AC28", "command": "volume_down" },
+    { "code": "0x21AC30", "command": "mute" },
+    { "code": "0x21AC68", "command": "standby" },
+    { "code": "0x21AC50", "command": "up" },
+    { "code": "0x21AC48", "command": "down" },
+    { "code": "0x21AC70", "command": "select" },
+    { "code": "0x21ACB0", "command": "back" },
+    { "code": "0x21ACD0", "command": "directory" },
+    { "code": "0x21AC10", "command": "visualiser" },
+    { "code": "0x21AC40", "command": "play_pause" },
+    { "code": "0x21AC80", "command": "play_pause" },
+    { "code": "0x21ACC0", "command": "stop" },
+    { "code": "0x21ACE0", "command": "next" },
+    { "code": "0x21ACA0", "command": "previous" },
+    { "code": "0x21AC20", "command": "source" },
+    { "code": "0x21AC90", "command": "now_playing" }
+  ]
+}

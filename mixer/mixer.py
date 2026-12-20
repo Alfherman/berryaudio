@@ -21,6 +21,10 @@ MIXERS_LIST_PATH = Path(__file__).parent.parent / "mixer" / "mixers.json"
 VOL_MIN = 0
 VOL_MAX = 100
 USB_DEVICE_ID_BASE = 10000
+# volume_changed events are throttled, not debounced: while the volume keeps
+# changing (key held, encoder turned) the UI gets at most one update per
+# VOLUME_EVENT_INTERVAL seconds, and always the final value afterwards.
+VOLUME_EVENT_INTERVAL = 0.1
 
 
 class MixerExtension(Actor):
@@ -37,6 +41,7 @@ class MixerExtension(Actor):
         self._dtoverlay = self._config.get("mixer", {}).get("dtoverlay")
         self._muted = False
         self._volume_event_task = None
+        self._volume_event_last = 0.0
         self._mixer = None
         self._loop = asyncio.get_running_loop()
 
@@ -134,29 +139,39 @@ class MixerExtension(Actor):
     async def on_set_volume(self, volume: int = 0) -> bool:
         """Set Mixer Volume"""
         self._volume = volume
-        if self._volume_event_task and not self._volume_event_task.done():
-            self._volume_event_task.cancel()
 
         async def set_volume(volume: int):
-            
+
             if self._mixer is None:
                 await self._core.request("dsp.set_volume", volume=volume)
                 return
 
             self._mixer.setvolume(self.volume_to_mixer_volume(volume))
 
-        async def delayed_volume_event(volume: int):
-            await asyncio.sleep(0.5)
+        def send_volume_event():
+            self._volume_event_last = self._loop.time()
             self._core.send(
                 target=["web", "display", "bluetooth", "infrared", "gpio"],
                 event="volume_changed",
                 volume=self._volume,
             )
 
+        async def delayed_volume_event(delay: float):
+            await asyncio.sleep(delay)
+            send_volume_event()
+
         asyncio.create_task(set_volume(volume))
-        self._volume_event_task = asyncio.create_task(
-            delayed_volume_event(self._volume)
-        )
+
+        # Throttle: send now if the last event is old enough, otherwise make
+        # sure one (trailing) event with the latest value follows shortly.
+        if not (self._volume_event_task and not self._volume_event_task.done()):
+            wait = VOLUME_EVENT_INTERVAL - (self._loop.time() - self._volume_event_last)
+            if wait <= 0:
+                send_volume_event()
+            else:
+                self._volume_event_task = asyncio.create_task(
+                    delayed_volume_event(wait)
+                )
 
         self._db.set_config({"mixer": {"volume_default": volume}})
         return self._volume

@@ -53,6 +53,13 @@ class Command(enum.StrEnum):
     SOURCE = "source"
     EQUALISER = "equaliser"
     NOW_PLAYING = "now_playing"
+    # Separate keys of IR remotes (PLAY_PAUSE toggles, these do not)
+    PLAY = "play"
+    PAUSE = "pause"
+    # Context ("...") menu of the focused item in the kiosk UI
+    MENU = "menu"
+    # Power key: the kiosk UI asks for confirmation before shutting down
+    POWER = "power"
 
 
 

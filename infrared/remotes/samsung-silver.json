@@ -1,0 +1,26 @@
+{
+  "name": "Samsung (silber)",
+  "description": "Samsung-Protokoll-Fernbedienung. Linux meldet Samsung32 als NECX: 0x8888 + bitumgekehrtes Befehlsbyte.",
+  "protocol": "nec",
+  "keys": [
+    { "code": "0x8888E0", "button": "Power", "command": "power", "note": "UI fragt nach, OK = herunterfahren" },
+    { "code": "0x88880D", "button": "+", "command": "volume_up" },
+    { "code": "0x888805", "button": "-", "command": "volume_down" },
+    { "code": "0x888816", "button": "Play", "command": "play" },
+    { "code": "0x88880E", "button": "Pause", "command": "pause" },
+    { "code": "0x888806", "button": "Stop", "command": "stop", "note": "2x kurz hintereinander = Warteschlange leeren" },
+    { "code": "0x88881D", "button": ">>|", "command": "next" },
+    { "code": "0x888815", "button": "|<<", "command": "previous" },
+    { "code": "0x88881F", "button": "^", "command": "up" },
+    { "code": "0x888817", "button": "v", "command": "down" },
+    { "code": "0x88880F", "button": "<", "command": "left" },
+    { "code": "0x888807", "button": ">", "command": "right" },
+    { "code": "0x88881E", "button": "OK", "command": "select" },
+    { "code": "0x888860", "button": "MENU", "command": "menu", "long_press": "directory", "note": "lang gedrückt = Startseite" },
+    { "code": "0x888820", "button": "i", "command": "now_playing" },
+    { "code": "0x8888A0", "button": "M", "command": null, "note": "reserviert für ESP (Wecken aus Standby, Steckdose Verstärker)" },
+    { "code": "0x88880A", "button": "AL1", "command": null, "note": "reserviert für ESP" },
+    { "code": "0x888802", "button": "AL2", "command": null, "note": "reserviert für ESP" },
+    { "code": "0x888819", "button": "S/N", "command": null, "note": "reserviert für ESP" }
+  ]
+}

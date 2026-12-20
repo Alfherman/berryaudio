@@ -94,6 +94,14 @@ class DisplayExtension(Actor):
 
     async def on_event(self, message):
         if self._controller is None:
+            # Headless (display disabled): volume commands from IR remote or
+            # GPIO encoder are only handled here, so still apply them.
+            if message and message.get("event") == "command":
+                action = message.get("action")
+                if action == Command.VOLUME_UP:
+                    await self._core.request("mixer.volume_up")
+                elif action == Command.VOLUME_DOWN:
+                    await self._core.request("mixer.volume_down")
             return
 
         if message and "event" in message:
@@ -737,7 +745,7 @@ class DisplayExtension(Actor):
             self._controller = DisplaySSD1322(contrast=255)
         elif device == "ssd1306":
             self._controller = DisplaySSD1306(contrast=255)
-        elif device in ("waveshare_28_dsi", "generic_hdmi", "generic_dsi"):
+        elif device in ("waveshare_28_dsi", "generic_hdmi", "generic_hdmi_1080p", "generic_dsi"):
             pass
         else:
             logger.error(f"Display device '{device}' not supported")

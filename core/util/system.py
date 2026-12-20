@@ -95,15 +95,22 @@ class SystemUtil:
         ]
 
         if xrandr is not None:
-            lines = [
+            lines += [
                 "xset s off",
                 "xset -dpms",
                 "xset s noblank",
                 "unclutter -idle 0 -root &",
             ]
             lines.append(f"xrandr {xrandr}")
+            # The kiosk app does not retry a failed load, so wait (max. 120s)
+            # until the berryaudio web server answers before starting it.
             lines.append(
-                "berryaudio-1.0.0-app.AppImage --force-device-scale-factor=1.4 --no-sandbox > /tmp/electron_app.log 2>&1"
+                "i=0; until curl -s -o /dev/null http://localhost:8080/ || [ $i -ge 120 ]; do i=$((i+1)); sleep 1; done"
+            )
+            lines.append(
+                # --disable-gpu: GPU compositing causes stale/duplicated
+                # screen regions (e.g. frozen clock) on Raspberry Pi 3.
+                "berryaudio-1.0.0-app.AppImage --force-device-scale-factor=1.4 --no-sandbox --disable-gpu > /tmp/electron_app.log 2>&1"
             )
 
         lines.append("# Development")

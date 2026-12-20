@@ -202,7 +202,7 @@ class RadioExtension(SourceActor):
                 rows = self._db.fetchall("SELECT * FROM radio WHERE path = ?", (path,))
                 if rows:
                     _track = Track(**self._build_track(rows[0]))
-                    _track.bg_color = album_bgcolor(_track.images[0].uri)
+                    _track.bg_color = album_bgcolor(_track.images[0].uri) if _track.images else None
                     return _track
                 else:
                     logger.warning(f"URI {path} not found in radio db.")
@@ -213,7 +213,7 @@ class RadioExtension(SourceActor):
                 row = self.rb.station_by_uuid(path)
                 if row:
                     _track = Track(**self._build_track_rb(row[0]))
-                    _track.bg_color = album_bgcolor(_track.images[0].uri)
+                    _track.bg_color = album_bgcolor(_track.images[0].uri) if _track.images else None
                     return _track
                 else:
                     logger.warning(f"UUID {path} not found by RadioBrowser.")

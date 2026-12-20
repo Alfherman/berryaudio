@@ -18,6 +18,15 @@
     "xrandr": "--output HDMI-1 --auto --primary"
   },
   {
+    "device": "generic_hdmi_1080p",
+    "name": "HDMI TV / 4K Display (1080p)",
+    "description": "HDMI output forced to 1920x1080 (for 4K TVs)",
+    "address": null,
+    "dtoverlay": null,
+    "cmdline": "video=HDMI-A-1:1920x1080@60 video=HDMI-A-2:1920x1080@60",
+    "xrandr": "--output $(xrandr | awk '/ connected/{print $1; exit}') --mode 1920x1080 --primary || xrandr --auto"
+  },
+  {
     "device": "generic_dsi",
     "name": "Generic DSI (Beta)",
     "description": "Raspberry Pi DSI Output",

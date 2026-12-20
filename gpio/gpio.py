@@ -119,17 +119,27 @@ class GpioExtension(Actor):
 
     def _init_pi(self):
         GPIO.setmode(GPIO.BCM)
-        for pin in self._pins:
-            GPIO.setup(pin, GPIO.IN, pull_up_down=GPIO.PUD_UP)
-            GPIO.add_event_detect(
-                pin, GPIO.BOTH, callback=self._on_edge, bouncetime=self._bounce_ms
-            )
+        # A pin may already be claimed by a kernel driver (e.g. the gpio-ir
+        # overlay for an IR receiver). Skip such pins instead of aborting the
+        # whole setup, so the remaining buttons and the encoder still work.
+        for pin in list(self._pins):
+            try:
+                GPIO.setup(pin, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+                GPIO.add_event_detect(
+                    pin, GPIO.BOTH, callback=self._on_edge, bouncetime=self._bounce_ms
+                )
+            except Exception as e:
+                logger.warning(f"GPIO {pin} ({self._pins[pin]}) not available, skipped: {e}")
+                del self._pins[pin]
 
-        for pin in (PI_ENC_A, PI_ENC_B):
-            GPIO.setup(pin, GPIO.IN, pull_up_down=GPIO.PUD_UP)
-        self._enc_state = (GPIO.input(PI_ENC_A) << 1) | GPIO.input(PI_ENC_B)
-        for pin in (PI_ENC_A, PI_ENC_B):
-            GPIO.add_event_detect(pin, GPIO.BOTH, callback=self._on_enc_edge)    
+        try:
+            for pin in (PI_ENC_A, PI_ENC_B):
+                GPIO.setup(pin, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+            self._enc_state = (GPIO.input(PI_ENC_A) << 1) | GPIO.input(PI_ENC_B)
+            for pin in (PI_ENC_A, PI_ENC_B):
+                GPIO.add_event_detect(pin, GPIO.BOTH, callback=self._on_enc_edge)
+        except Exception as e:
+            logger.warning(f"GPIO encoder ({PI_ENC_A}/{PI_ENC_B}) not available, skipped: {e}")
 
     def _on_edge(self, pin):
         pressed = GPIO.input(pin) == GPIO.LOW

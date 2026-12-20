@@ -28,3 +28,4 @@ netifaces==0.11.0
 pyalsaaudio==0.11.0
 spidev==3.8
 colorthief=0.2.1
+evdev

@@ -110,10 +110,15 @@ class WebExtension(Actor):
                 # effect immediately; the file is only ~800 bytes, so an
                 # unconditional re-fetch is cheap.
                 resp.headers["Cache-Control"] = "no-cache"
+            elif request.path.startswith("/assets/") and request.path.endswith((".js", ".css")):
+                # The frontend build uses fixed file names (assets/index.js,
+                # assets/index.css - see ba-frontend vite.config.ts), so they
+                # must be revalidated, otherwise clients keep an outdated UI
+                # after an update.
+                resp.headers["Cache-Control"] = "no-cache"
             elif request.path.startswith("/assets/"):
-                # Content-hashed JS/CSS/fonts: safe to cache forever - any
-                # content change produces a new filename.
-                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                # Fonts / logos: rarely change, cache for a day.
+                resp.headers["Cache-Control"] = "public, max-age=86400"
             elif request.path.startswith("/images/"):
                 # Album art etc: not hashed, so keep the cache bounded.
                 resp.headers["Cache-Control"] = "public, max-age=3600"
@@ -249,6 +254,15 @@ class WebExtension(Actor):
     async def on_event(self, message):
         logger.debug(f"Sending message: {message}")
         await self.safe_send(message)
+
+    async def on_remote_focus(self, path: str = "", key: str = "") -> bool:
+        """
+        Focus of the remote control (IR) navigation on the kiosk display.
+        Broadcast to all web clients, so browsers showing the same page mark
+        the same element (like the volume overlay follows the volume keys).
+        """
+        await self.safe_send({"event": "remote_focus", "path": path, "key": key})
+        return True
 
     async def on_stop(self):
         if hasattr(self, "_clients"):
